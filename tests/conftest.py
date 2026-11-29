@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import http.server
+import textwrap
 import threading
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from email.message import Message
+from pathlib import Path
 
 import pytest
+from sphinx.testing.util import SphinxTestApp
 
 FILES = {
     "svg": ("image/svg+xml", b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'),
@@ -108,3 +111,46 @@ def kroki() -> Iterator[FakeKroki]:
     yield fake
     server.shutdown()
     server.server_close()
+
+
+FENCE = "`" * 3
+"""MyST's code fence, kept out of the test files' own literals."""
+
+REST_CONF = 'project = "kroki-tests"\nextensions = ["sphinxext.kroki"]\nnumfig = True\n'
+MYST_CONF = (
+    'project = "kroki-tests"\nextensions = ["myst_parser", "sphinxext.kroki"]\nnumfig = True\n'
+)
+
+
+def write_project(srcdir: Path, conf: str, pages: dict[str, str | bytes]) -> Path:
+    """Write conf.py and the pages: text is dedented, bytes are written unchanged."""
+    srcdir.mkdir(parents=True, exist_ok=True)
+    (srcdir / "conf.py").write_text(conf, encoding="utf-8")
+    for name, content in pages.items():
+        path = srcdir / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(content, bytes):
+            path.write_bytes(content)
+        else:
+            path.write_text(textwrap.dedent(content).lstrip("\n"), encoding="utf-8")
+    return srcdir
+
+
+@pytest.fixture
+def build(kroki):
+    """Build a project with SphinxTestApp, against the fake Kroki server unless overridden."""
+    apps = []
+
+    def run(srcdir: Path, builder: str = "html", **overrides):
+        app = SphinxTestApp(
+            builder,
+            srcdir=srcdir,
+            confoverrides={"kroki_url": kroki.url, **overrides},
+        )
+        apps.append(app)
+        app.build()
+        return app
+
+    yield run
+    for app in apps:
+        app.cleanup()
