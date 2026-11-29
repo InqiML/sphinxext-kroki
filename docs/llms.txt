@@ -1,0 +1,16 @@
+# sphinxext-kroki
+
+> A Sphinx extension that draws diagrams through Kroki: a cached render function and the `kroki` directive.
+
+## Docs
+
+- [Glossary](glossary.md): every term, defined once
+- [Writing diagrams](diagrams/usage/writing-diagrams.md): the directive, inline or from a file, in MyST and reST
+- [Exporting to office formats](diagrams/usage/exporting-to-office-formats.md): one build for the site and for pandoc
+- [Rendering without Sphinx](diagrams/usage/rendering-without-sphinx.md): calling render() directly
+- [Rendering pipeline](diagrams/design/rendering-pipeline.md): phases, format choice, cache and failures
+- [Configuration values](diagrams/reference/configuration-values.md): kroki_url and kroki_html_fallback_formats
+- [Directive options](diagrams/reference/directive-options.md): options and usage errors
+- [Kroki output formats](diagrams/reference/kroki-output-formats.md): formats per diagram type and per builder
+- [Python API](diagrams/reference/python-api.md): render(), RenderError, DiagramError
+- [Running the tests](diagrams/testing/running-the-tests.md): the fake server and the live tests

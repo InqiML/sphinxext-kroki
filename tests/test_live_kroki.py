@@ -1,4 +1,4 @@
-"""The facts the response checks rest on, checked against kroki.io itself.
+"""The facts the response checks rest on and the documented examples, checked against kroki.io itself.
 
 These run only when KROKI_LIVE_TESTS=1, because they need the network and a third-party service.
 """
@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import pytest
 
@@ -45,6 +46,21 @@ def test_kroki_io_renders(tmp_path, diagram_type, output_format, source, start):
         assert data.startswith(start)
 
 
+def test_the_documented_excalidraw_example_draws_its_label(tmp_path):
+    example = Path(__file__).parents[1] / "docs" / "examples" / "myst" / "architecture.excalidraw"
+
+    data = render(
+        "excalidraw",
+        "svg",
+        example.read_text(encoding="utf-8"),
+        server=SERVER,
+        cache_dir=tmp_path,
+        timeout=30,
+    ).read_bytes()
+
+    assert b"Browser" in data
+
+
 def post(path, source, user_agent=f"sphinxext-kroki/{__version__}"):
     """POST to Kroki without render(), which does not expose a status, headers or an error's type.
 
@@ -71,6 +87,49 @@ def test_a_syntax_error_is_a_plain_text_400(tmp_path):
     assert status == 400
     assert headers.get_content_type() == "text/plain"
     assert headers["Content-Length"] == str(len(body))
+
+
+EMPTY_DRAWING = '{"type":"excalidraw","version":2,"elements":[]}'
+ANSWERS = [
+    (
+        "plantuml syntax error",
+        "/plantuml/svg",
+        "@startuml\nfoo bar baz\n@enduml\n",
+        400,
+        "text/plain",
+        b"Error 400: Syntax Error? (Assumed diagram type: sequence) (line: 2)",
+    ),
+    (
+        "unsupported output format",
+        "/excalidraw/png",
+        EMPTY_DRAWING,
+        400,
+        "text/plain",
+        b"Error 400: Unsupported output format: png for excalidraw. Must be one of svg.",
+    ),
+    (
+        "unknown diagram type",
+        "/mermiad/svg",
+        "graph TD; A-->B",
+        404,
+        "text/plain",
+        b"Error 404: Not Found",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("path", "source", "status", "content_type", "body"),
+    [case[1:] for case in ANSWERS],
+    ids=[case[0] for case in ANSWERS],
+)
+def test_kroki_io_answers_as_the_docs_say(path, source, status, content_type, body):
+    answered, headers, answer = post(path, source)
+
+    assert answered == status
+    assert headers.get_content_type() == content_type
+    assert headers["Content-Length"] == str(len(answer))
+    assert answer == body
 
 
 def test_a_jpeg_is_a_200_with_a_content_length():
