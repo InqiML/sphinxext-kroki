@@ -1,0 +1,110 @@
+"""Shared fixtures: a fake Kroki server that replays scripted answers."""
+
+from __future__ import annotations
+
+import http.server
+import threading
+import time
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from email.message import Message
+
+import pytest
+
+FILES = {
+    "svg": ("image/svg+xml", b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'),
+    "png": ("image/png", b"\x89PNG\r\n\x1a\nfake png"),
+    "pdf": ("application/pdf", b"%PDF-1.7\nfake pdf"),
+    "jpeg": ("image/jpeg", b"\xff\xd8\xff\xe0fake jpeg"),
+}
+"""The fake server's default answer for each output format, before the request path is appended."""
+
+KEY = r"[0-9a-f]{64}"
+"""A cache key in a file name: a SHA-256 digest in hexadecimal."""
+
+
+@dataclass
+class Answer:
+    """One scripted answer."""
+
+    status: int
+    content_type: str
+    body: bytes
+    headers: dict[str, str] = field(default_factory=dict)
+    # A Content-Length that differs from the body's, to cut the body off.
+    content_length: int | None = None
+    delay: float = 0.0  # seconds to wait before answering
+
+
+@dataclass
+class Request:
+    """One request the fake server received.
+
+    ``headers`` stays a ``Message``, which looks names up without regard to case: urllib sends
+    ``Content-type`` and ``User-agent``.
+    """
+
+    path: str
+    headers: Message
+    body: bytes
+
+
+class FakeKroki:
+    """A local stand-in for a Kroki server.
+
+    By default it answers ``/<type>/<format>`` with a valid file of that format, followed by the
+    request path, so that two diagrams never share a file. ``answer()`` scripts another answer.
+    """
+
+    def __init__(self) -> None:
+        self.answers: dict[str, Answer] = {}
+        self.requests: list[Request] = []
+        self.url = ""
+
+    def answer(self, path: str, answer: Answer) -> None:
+        self.answers[path] = answer
+
+    def answer_for(self, path: str) -> Answer:
+        if path in self.answers:
+            return self.answers[path]
+        content_type, body = FILES[path.rsplit("/", 1)[-1]]
+        return Answer(200, content_type, body + path.encode())
+
+
+def _handler(fake: FakeKroki) -> type[http.server.BaseHTTPRequestHandler]:
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            fake.requests.append(Request(self.path, self.headers, body))
+            answer = fake.answer_for(self.path)
+            time.sleep(answer.delay)
+            self.send_response(answer.status)
+            self.send_header("Content-Type", answer.content_type)
+            length = (
+                answer.content_length if answer.content_length is not None else len(answer.body)
+            )
+            self.send_header("Content-Length", str(length))
+            for name, value in answer.headers.items():
+                self.send_header(name, value)
+            self.end_headers()
+            self.wfile.write(answer.body)
+
+        def log_message(self, format: str, *args: object) -> None:
+            pass
+
+    return Handler
+
+
+@pytest.fixture
+def kroki() -> Iterator[FakeKroki]:
+    fake = FakeKroki()
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _handler(fake))
+    # shutdown() waits for the next poll; the default interval of 0.5 s would slow every teardown.
+    thread = threading.Thread(
+        target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True
+    )
+    thread.start()
+    fake.url = f"http://127.0.0.1:{server.server_address[1]}"
+    yield fake
+    server.shutdown()
+    server.server_close()
