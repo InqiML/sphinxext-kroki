@@ -12,6 +12,7 @@ from sphinx.errors import ConfigError
 from sphinxext.kroki.directive import diagram
 from sphinxext.kroki.errors import DiagramError, diagram_error
 from sphinxext.kroki.formats import KROKI_FORMATS, MIME_TYPES, primary_format
+from sphinxext.kroki.picture import picture, picture_source
 from sphinxext.kroki.render import CacheWriteError, RenderError, render
 
 if TYPE_CHECKING:
@@ -21,16 +22,21 @@ if TYPE_CHECKING:
 TIMEOUT = 30.0
 """Seconds to wait for Kroki's connection and for each read: Sphinx's own ``linkcheck_timeout``."""
 
+_FALLBACK_FORMATS = ("png", "jpeg")
+
 
 def check_settings(app: Sphinx, config: Config) -> None:
-    """Refuse a ``kroki_url`` that cannot work, at ``config-inited``.
+    """Refuse a ``kroki_url`` or ``kroki_html_fallback_formats`` that cannot work, at ``config-inited``.
 
     Args:
         app: The Sphinx application.
         config: The project's configuration.
 
     Raises:
-        ConfigError: For an address without an ``http`` or ``https`` scheme and a host.
+        ConfigError: For an address without an ``http`` or ``https`` scheme and a host, or for a
+            fallback entry with an unknown diagram type, a format other than ``png`` or ``jpeg``,
+            or a format Kroki does not offer for that type. SVG is never a fallback: it is always
+            the primary format in HTML builders.
     """
     address = urlsplit(config.kroki_url)
     if address.scheme not in ("http", "https") or not address.netloc:
@@ -38,6 +44,25 @@ def check_settings(app: Sphinx, config: Config) -> None:
             f"kroki_url must be an http or https address with a host, not {config.kroki_url!r}."
         )
         raise ConfigError(message)
+    for diagram_type, output_format in config.kroki_html_fallback_formats.items():
+        if diagram_type not in KROKI_FORMATS:
+            message = (
+                f"kroki_html_fallback_formats names an unknown diagram type, {diagram_type!r}."
+            )
+            raise ConfigError(message)
+        if output_format not in _FALLBACK_FORMATS:
+            message = (
+                f"kroki_html_fallback_formats: the fallback for {diagram_type} "
+                f"must be png or jpeg, not {output_format!r}."
+            )
+            raise ConfigError(message)
+        offered = KROKI_FORMATS[diagram_type]
+        if output_format not in offered:
+            message = (
+                f"kroki_html_fallback_formats: Kroki renders {diagram_type} only as "
+                f"{', '.join(offered)}, not as {output_format}."
+            )
+            raise ConfigError(message)
 
 
 def place_diagrams(app: Sphinx, doctree: nodes.document, docname: str) -> None:
@@ -47,6 +72,10 @@ def place_diagrams(app: Sphinx, doctree: nodes.document, docname: str) -> None:
     not called. Any other builder gets an ``image`` node in the first format it accepts that Kroki
     offers. docutils' ``replace_self()`` moves the node's ``ids`` and ``names`` to the replacement,
     so a label before the diagram keeps its anchor.
+
+    In an HTML builder, a diagram type listed in ``kroki_html_fallback_formats`` becomes a
+    ``picture``: its ``picture_source`` is the primary format for browsers, and its ``image`` is
+    the fallback for HTML-reading converters such as pandoc.
 
     Args:
         app: The Sphinx application.
@@ -76,7 +105,17 @@ def _replacement(app: Sphinx, node: diagram, docname: str) -> nodes.Element:
             f"The {app.builder.name} builder accepts {', '.join(accepted)}, "
             f"and Kroki renders {diagram_type} only as {offered}.",
         )
-    return _image(node, output_format, _rendered(app, node, docname, output_format))
+    path = _rendered(app, node, docname, output_format)
+    fallback = None
+    if app.builder.format == "html":
+        fallback = app.config.kroki_html_fallback_formats.get(diagram_type)
+    if fallback is None:
+        return _image(node, output_format, path)
+    mime_type = MIME_TYPES[output_format]
+    source = picture_source(uri=path, candidates={mime_type: path}, mime_type=mime_type)
+    fallback_image = _image(node, fallback, _rendered(app, node, docname, fallback))
+    fallback_image["classes"].append("no-scaled-link")
+    return picture("", source, fallback_image)
 
 
 def _rendered(app: Sphinx, node: diagram, docname: str, output_format: str) -> str:

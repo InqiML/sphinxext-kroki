@@ -15,7 +15,7 @@ __version__ = "0.1.0"
 
 
 def setup(app: Sphinx) -> dict[str, Any]:
-    """Register the ``kroki`` directive, its setting and its event handlers.
+    """Register the ``kroki`` directive, its settings, its nodes and its event handlers.
 
     The Sphinx parts are imported here, not at module level, so that importing
     :mod:`sphinxext.kroki.render` loads neither Sphinx nor docutils.
@@ -26,11 +26,14 @@ def setup(app: Sphinx) -> dict[str, Any]:
     Returns:
         The extension's version, environment version and parallel safety.
     """
-    from sphinxext.kroki import directive, images
+    from sphinxext.kroki import directive, images, picture
 
     app.add_config_value("kroki_url", "https://kroki.io", "env", types=str)
+    app.add_config_value("kroki_html_fallback_formats", {}, "html", types=dict)
     app.add_directive("kroki", directive.KrokiDirective)
     app.add_node(directive.diagram)
+    app.add_node(picture.picture, html=(picture.visit_picture, picture.depart_picture))
+    app.add_node(picture.picture_source, html=(picture.visit_picture_source, None))
     app.connect("config-inited", images.check_settings)
     app.add_transform(directive.CheckOptionBlocks)
     app.connect("doctree-resolved", images.place_diagrams)

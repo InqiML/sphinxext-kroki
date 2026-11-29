@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import http.server
+import re
 import textwrap
 import threading
 import time
@@ -154,3 +155,12 @@ def build(kroki):
     yield run
     for app in apps:
         app.cleanup()
+
+
+PICTURE = re.compile(
+    rf'<picture(?: id="[^"]*")?><source srcset="_images/({KEY})\.svg" type="image/svg\+xml" />'
+    rf'<img [^>]*class="[^"]*\bno-scaled-link\b[^"]*"[^>]*src="_images/({KEY})\.png"[^>]*/>\s*</picture>'
+)
+"""An HTML builder's <picture>: the SVG <source>, then the PNG <img>. The groups are the two keys.
+
+A label before the diagram puts an ``id`` on the ``<picture>``."""

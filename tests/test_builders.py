@@ -362,6 +362,18 @@ INVALID = [
         {"kroki_url": "ftp://kroki.io"},
         "kroki_url must be an http or https address with a host",
     ),
+    (
+        "unknown type",
+        {"kroki_html_fallback_formats": {"mermiad": "png"}},
+        "unknown diagram type, 'mermiad'",
+    ),
+    ("svg", {"kroki_html_fallback_formats": {"mermaid": "svg"}}, "must be png or jpeg, not 'svg'"),
+    ("pdf", {"kroki_html_fallback_formats": {"plantuml": "pdf"}}, "must be png or jpeg, not 'pdf'"),
+    (
+        "not offered",
+        {"kroki_html_fallback_formats": {"excalidraw": "png"}},
+        "Kroki renders excalidraw only as svg, not as png",
+    ),
 ]
 
 
