@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -7,6 +7,9 @@ name = "sphinxext-kroki"
 dynamic = ["version"]
 description = "Kroki diagrams in Sphinx: a cached render function and a thin directive"
 requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Inqi", email = "me@inqi.me"}]
 dependencies = ["sphinx>=9.2,<10"]
 
 [dependency-groups]
