@@ -3,4 +3,3 @@ __pycache__/
 .ruff_cache/
 /build/
 /dist/
-/docs/_build/

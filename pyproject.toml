@@ -15,7 +15,6 @@ dependencies = ["sphinx>=9.2,<10"]
 
 [dependency-groups]
 dev = ["myst-parser==5.2.0", "pytest==9.2.0", "ruff==0.17.5"]
-docs = ["myst-parser==5.2.0", "sphinx-llm==1.1.0"]
 
 [tool.hatch.version]
 path = "src/sphinxext/kroki/__init__.py"
@@ -41,4 +40,3 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D"]
-"docs/**" = ["D"]

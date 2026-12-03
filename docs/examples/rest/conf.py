@@ -1,1 +1,0 @@
-extensions = ["sphinxext.kroki"]
