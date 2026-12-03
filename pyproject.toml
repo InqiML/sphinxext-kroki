@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "sphinxext-kroki"
 dynamic = ["version"]
-description = "Kroki diagrams in Sphinx: a cached render function and a thin directive"
+description = "Draw Kroki diagrams in Sphinx, cached, in the format each builder accepts"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
