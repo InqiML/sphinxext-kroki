@@ -1,4 +1,4 @@
-"""The facts the response checks rest on and the documented examples, checked against kroki.io itself.
+"""The facts the response checks rest on and the README's images, checked against kroki.io itself.
 
 These run only when KROKI_LIVE_TESTS=1, because they need the network and a third-party service.
 """
@@ -8,9 +8,9 @@ from __future__ import annotations
 import os
 import urllib.error
 import urllib.request
-from pathlib import Path
 
 import pytest
+from test_documentation import ROOT, shown_diagrams
 
 from sphinxext.kroki import __version__
 from sphinxext.kroki.render import RenderError, render
@@ -46,19 +46,28 @@ def test_kroki_io_renders(tmp_path, diagram_type, output_format, source, start):
         assert data.startswith(start)
 
 
-def test_the_documented_excalidraw_example_draws_its_label(tmp_path):
-    example = Path(__file__).parents[1] / "docs" / "examples" / "myst" / "architecture.excalidraw"
+SHOWN = shown_diagrams()
 
-    data = render(
-        "excalidraw",
-        "svg",
-        example.read_text(encoding="utf-8"),
+
+@pytest.mark.parametrize(
+    ("diagram_type", "source", "image"), SHOWN, ids=[image for _, _, image in SHOWN]
+)
+def test_each_readme_image_is_what_kroki_io_draws_from_its_source(
+    tmp_path, diagram_type, source, image
+):
+    expected = ROOT / image
+
+    drawn = render(
+        diagram_type,
+        expected.suffix.removeprefix("."),
+        source,
         server=SERVER,
         cache_dir=tmp_path,
         timeout=30,
-    ).read_bytes()
+    )
 
-    assert b"Browser" in data
+    # Byte for byte. If kroki.io's renderers change, draw the image again from the source shown.
+    assert drawn.read_bytes() == expected.read_bytes()
 
 
 def post(path, source, user_agent=f"sphinxext-kroki/{__version__}"):
@@ -123,7 +132,7 @@ ANSWERS = [
     [case[1:] for case in ANSWERS],
     ids=[case[0] for case in ANSWERS],
 )
-def test_kroki_io_answers_as_the_docs_say(path, source, status, content_type, body):
+def test_kroki_io_answers_an_error_as_plain_text(path, source, status, content_type, body):
     answered, headers, answer = post(path, source)
 
     assert answered == status

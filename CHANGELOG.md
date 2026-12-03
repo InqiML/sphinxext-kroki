@@ -8,3 +8,5 @@
 - `kroki_html_fallback_formats` writes a `<picture>` with a PNG or JPEG fallback in HTML builders.
 - `render()`, usable without Sphinx, with an atomic cache keyed by the request.
 - Every usage error and render failure stops the build with the page and line.
+- The README is the documentation. It shows example diagrams with the images that kroki.io draws from them, and the
+  tests build its examples and check its tables against the code.
