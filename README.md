@@ -1,26 +1,30 @@
 # sphinxext-kroki
 
-sphinxext-kroki is a Sphinx extension that turns diagram source in your docs into images. You write Mermaid,
-PlantUML, Graphviz, Excalidraw or any other diagram type of [Kroki](https://kroki.io) in a page. At build time a Kroki
-server draws each diagram, and the extension caches the image. The cache is keyed by the diagram source, so an image
-never lags behind its source. Each builder gets a format it accepts: SVG for HTML, and PDF or PNG for LaTeX. A
-diagram that cannot be drawn stops the build, with its page and line.
+A Sphinx extension that draws your text diagrams through Kroki, in the format each builder accepts.
 
-Each image below is what kroki.io draws from the source above it.
+Put Mermaid, PlantUML, Graphviz, Excalidraw or any other diagram type of [Kroki](https://kroki.io) in a page, in MyST
+Markdown or reStructuredText. At build time a Kroki server draws each diagram, and the extension caches the image.
+HTML builders get SVG, LaTeX gets PDF or PNG, and a pandoc export can take PNG. The cache is keyed by the diagram
+source, so an image never lags behind it. A diagram that cannot be drawn stops the build with its page and line.
+
+Each image below is what kroki.io draws from the diagram source above it.
 
 ````markdown
 ```{kroki} mermaid
-:alt: A diagram source gets the format the builder accepts. On a cache miss, the Kroki server draws it.
+:alt: Docs with diagrams go through sphinx-build to an HTML site and a PDF manual.
 
+%%{init: {"themeVariables": {"lineColor": "#888888"}}}%%
 flowchart LR
-  source["Diagram source"] --> format["Format the builder accepts"]
-  format --> cached{"Cached?"}
-  cached -- no --> kroki["Kroki server"] --> file["Image file"]
-  cached -- yes --> file
+  docs["Docs with diagrams"] --> build["sphinx-build"]
+  build --> site["HTML site"]
+  build --> manual["PDF manual"]
 ```
 ````
 
-![A diagram source gets the format the builder accepts. On a cache miss, the Kroki server draws it.](https://raw.githubusercontent.com/InqiML/sphinxext-kroki/main/images/cache-flow.png)
+![Docs with diagrams go through sphinx-build to an HTML site and a PDF manual.](https://raw.githubusercontent.com/InqiML/sphinxext-kroki/main/images/docs-pipeline-18971bac6978.png)
+
+Kroki draws Mermaid on a transparent background, so dark arrows vanish on a dark page. The `%%{init}%%` line makes
+them grey.
 
 ````markdown
 ```{kroki} plantuml
@@ -35,17 +39,7 @@ flowchart LR
 ```
 ````
 
-![The HTML build asks the Kroki server for SVG, and the LaTeX build asks it for PDF.](https://raw.githubusercontent.com/InqiML/sphinxext-kroki/main/images/builder-formats.svg)
-
-## Why not sphinxcontrib-kroki?
-
-[sphinxcontrib-kroki](https://pypi.org/project/sphinxcontrib-kroki/) does the same job, but its last release, 1.3.0,
-is from November 2021. It writes each download straight into its cache, so a cut-off download stays cached. Its
-request has no timeout. A diagram with a mistake, such as a missing file, becomes a warning, and the page builds
-without it. The image loses `:class:`, and its alt text is the whole diagram source. The package imports
-`pkg_resources`, which setuptools has not shipped since 82.0.0. And it draws each diagram in one format, whichever
-builder runs. The 2026 fork [sphinx-kroki](https://pypi.org/project/sphinx-kroki/) fixes the cache, the timeout,
-`:class:` and the import. Its alt text is still the source, and it still draws one format for every builder.
+![The HTML build asks the Kroki server for SVG, and the LaTeX build asks it for PDF.](https://raw.githubusercontent.com/InqiML/sphinxext-kroki/main/images/builder-formats-c0c4f53acdd1.svg)
 
 ## Install
 
@@ -84,6 +78,10 @@ In reStructuredText:
    digraph { a -> b }
 ```
 
+Both draw this:
+
+![Node a points to node b.](https://raw.githubusercontent.com/InqiML/sphinxext-kroki/main/images/quick-start-0e2fa974fba5.svg)
+
 Then build as usual, for example with `sphinx-build -M html docs docs/_build`. The build needs network access to the
 Kroki server.
 
@@ -92,8 +90,9 @@ Kroki server.
 The diagram type is one of Kroki's, such as `mermaid`, `plantuml`, `graphviz` or `excalidraw`. An unknown type stops
 the build and lists the known ones.
 
-The directive's content is the diagram source. `:file:` reads it from a file instead, and a directive cannot have
-both. When the file changes, Sphinx reads the page again and draws the diagram again.
+The directive's content is the diagram source. `:file:` reads the diagram source from a file instead, and a directive
+cannot have both. The path may use `..` and symbolic links, as `literalinclude`'s does, so the file can lie outside
+the source directory. When the file changes, Sphinx reads the page again and draws the diagram again.
 
 | Option | Value | Effect |
 |---|---|---|
@@ -110,7 +109,10 @@ Without `:alt:`, the caption's text is the alt text. A label before the directiv
 its number.
 
 A mistake in a directive stops the build with the page and line, with or without `-W`. So does a diagram that the
-Kroki server cannot draw. Kroki's answer follows on the next lines of the message.
+Kroki server cannot draw, and Kroki's answer follows on the next lines of the message. The error is
+`sphinxext.kroki.errors.DiagramError`, and `sphinx-build` exits with status 2. A warning would not be enough. Under
+`-W`, Sphinx would keep its cached environment, and the next build would pass without the diagram. Parallel builds
+with `-j` work.
 
 ## Settings
 
@@ -119,8 +121,8 @@ Kroki server cannot draw. Kroki's answer follows on the next lines of the messag
 | `kroki_url` | `"https://kroki.io"` | the Kroki server's address: `http` or `https`, a host, and an optional path prefix |
 | `kroki_html_fallback_formats` | `{}` | a fallback format per diagram type for HTML builders, such as `{"mermaid": "png"}` |
 
-The build refuses a `kroki_url` without an `http` or `https` scheme and a host. Each request waits at most 30 seconds
-for the connection and for each read. This timeout is not a setting.
+The build refuses a `kroki_url` without an `http` or `https` scheme and a host. Each connection attempt and each read
+waits at most 30 seconds. Neither the DNS lookup nor the whole request has a limit. The timeout is not a setting.
 
 The cache is the `kroki` directory in Sphinx's doctree directory. With `sphinx-build -M`, as `make` runs it, that is
 `<build directory>/doctrees/kroki`. With `-b`, it is `<output directory>/.doctrees/kroki`. Each file is named by a hash
@@ -138,11 +140,25 @@ For three common types:
 | `html`, `dirhtml`, `singlehtml`, `epub` | SVG | SVG | SVG |
 | `latex` | PNG | PDF | error |
 | `texinfo` | PNG | PNG | error |
-| `text`, `man` | source | source | source |
+| `text`, `man`, `gettext`, `linkcheck` | source | source | source |
 
 "error" means the build stops at the diagram. "source" means the builder shows the diagram source as a literal block,
-and no Kroki server is called. Kroki draws these types only as SVG: `bpmn`, `bytefield`, `d2`, `dbml`, `excalidraw`,
-`goat`, `lini`, `nomnoml`, `pikchr`, `svgbob` and `wavedrom`. So LaTeX and Texinfo builds cannot show them.
+and no Kroki server is called. Third-party builders without images, such as sphinx-markdown-builder's `markdown`, do
+the same.
+
+Kroki v0.37.1 offers these formats:
+
+| Diagram types | SVG | PNG | PDF | JPEG |
+|---|---|---|---|---|
+| `actdiag`, `blockdiag`, `nwdiag`, `packetdiag`, `rackdiag`, `seqdiag` | yes | yes | yes | |
+| `bpmn`, `bytefield`, `d2`, `dbml`, `excalidraw`, `goat`, `lini`, `nomnoml`, `pikchr`, `svgbob`, `wavedrom` | yes | | | |
+| `c4plantuml`, `plantuml`, `structurizr` | yes | yes | yes | |
+| `diagramsnet`, `ditaa`, `mermaid`, `symbolator`, `wireviz` | yes | yes | | |
+| `dot`, `erd`, `graphviz`, `tikz` | yes | yes | yes | yes |
+| `umlet` | yes | yes | | yes |
+| `vega`, `vegalite` | yes | yes | yes | |
+
+So LaTeX and Texinfo builds cannot show a type that Kroki draws only as SVG.
 
 ## Exporting to office formats
 
@@ -197,14 +213,15 @@ print(path)
 ```
 
 It returns the image's path and calls the server only on a cache miss. The format is `svg`, `png`, `pdf` or `jpeg`;
-any other raises `ValueError`. `RenderError` means that the server could not be reached or answered anything but the
-image. Its subclass `CacheWriteError` means that the cache could not keep the image.
+any other raises `ValueError`. `RenderError`, from the same module, means that the server could not be reached or
+answered anything but the image. Its subclass `CacheWriteError` means that the cache could not keep the image.
+`render()` sends a `User-Agent` of its own, because kroki.io refuses Python's default one.
 
 ## Privacy
 
-The default server, the public `https://kroki.io`, receives every diagram source in your docs. A source is sent once
-per format, whenever the cache does not hold its image. For sources you would not publish, run your own Kroki server,
-for example with Docker:
+The default server, the public `https://kroki.io`, receives every diagram source in your docs. A diagram source is
+sent once per format, whenever the cache does not hold its image. For diagram sources you would not publish, run your
+own Kroki server, for example with Docker:
 
 ```bash
 docker run -d -p 8000:8000 yuzutech/kroki
@@ -221,10 +238,25 @@ PlantUML, Graphviz and many other types itself. Mermaid, BPMN and Excalidraw nee
 [install guide](https://docs.kroki.io/kroki/setup/install/) describes.
 
 The Kroki server also writes the content of each diagram image. Scripts in an SVG do not run inside a page. But a
-reader who opens the SVG itself, in a tab or through Sphinx's link on a sized image, runs them in your docs' origin. So
-point `kroki_url` only at a server you trust. Or serve `_images/` with the header
-`Content-Security-Policy: script-src 'none'`. Scope that header to `_images/`, because site-wide it would also block
-Sphinx's search.
+reader who opens the SVG itself runs them in your docs' origin. Sphinx links a sized image to its file, and
+`:class: no-scaled-link` removes that link. A reader can still open the image in a tab, though. So point `kroki_url`
+only at a server you trust. Or serve `_images/` with the header `Content-Security-Policy: script-src 'none'`. Scope
+that header to `_images/`, because site-wide it would also block Sphinx's search.
+
+## Why not sphinxcontrib-kroki?
+
+[sphinxcontrib-kroki](https://pypi.org/project/sphinxcontrib-kroki/) does the same job. Its last release, 1.3.0, is
+from November 2021. It writes each download straight into its cache, so a cut-off download stays cached. Its request
+has no timeout. A diagram with a mistake, such as a missing file, becomes a warning, and the page builds without it.
+The image loses `:class:`, and its alt text is the whole diagram source. The package imports `pkg_resources`, which
+setuptools has not shipped since 82.0.0. Each diagram gets one format, set by `kroki_output_format` or `:format:`, not
+by the builder. The 2026 fork [sphinx-kroki](https://pypi.org/project/sphinx-kroki/) fixes the cache, the timeout,
+`:class:` and the import. Its alt text is still the diagram source, and the builder still does not choose the format.
+
+Both have features that this extension lacks. They take `:format:` and `kroki_output_format`, Kroki's diagram options
+as YAML in `:options:`, and the diagram type from a file's extension. They also declare support for older versions:
+Python 3.6 or later for 1.3.0, Python 3.9 or later for the fork, and no minimum Sphinx. This extension needs Python
+3.13 and Sphinx 9.2.
 
 ## Development
 
@@ -235,8 +267,10 @@ PYTHONPATH=src python -m pytest -q tests
 ```
 
 They use a local stand-in for the Kroki server and need no network. They also build this README's examples and check
-its tables against the code. With `KROKI_LIVE_TESTS=1`, more tests run against kroki.io itself. One of them checks
-that each image above is what kroki.io draws from its source. Lint with `ruff check .` and `ruff format --check .`.
+its tables and requirements against the code. Each image's name ends with the first 12 hex digits of the SHA-256 of
+its diagram source, and the tests check that too. With `KROKI_LIVE_TESTS=1`, more tests run against kroki.io itself.
+One of them checks that each image is, byte for byte, what kroki.io draws from its diagram source. Lint with
+`ruff check .` and `ruff format --check .`.
 
 ## Requirements
 

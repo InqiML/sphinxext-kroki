@@ -66,7 +66,8 @@ def test_each_readme_image_is_what_kroki_io_draws_from_its_source(
         timeout=30,
     )
 
-    # Byte for byte. If kroki.io's renderers change, draw the image again from the source shown.
+    # Byte for byte. If kroki.io's renderers change, draw the image again under the same name: the
+    # name follows the diagram source, which has not changed.
     assert drawn.read_bytes() == expected.read_bytes()
 
 
