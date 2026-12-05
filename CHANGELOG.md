@@ -6,6 +6,8 @@
   `:alt:`, `:caption:`, `:width:`, `:height:`, `:align:` and `:class:`.
 - Each builder gets the first output format it accepts that Kroki offers for the diagram type.
 - `kroki_html_fallback_formats` writes a `<picture>` with a PNG or JPEG fallback in HTML builders.
+- `kroki_cache_dir` moves the cache to a directory of your choice, so images committed beside the pages build
+  offline.
 - `render()`, usable without Sphinx, with an atomic cache keyed by the request.
 - Every usage error and render failure stops the build with the page and line.
 - The README is the documentation. It shows example diagrams with the images that kroki.io draws from them, and the

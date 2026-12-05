@@ -118,6 +118,13 @@ def _replacement(app: Sphinx, node: diagram, docname: str) -> nodes.Element:
     return picture("", source, fallback_image)
 
 
+def _cache_dir(app: Sphinx) -> Path:
+    """Return ``kroki_cache_dir``, relative to the configuration directory, or the doctree default."""
+    if app.config.kroki_cache_dir is None:
+        return Path(app.doctreedir) / "kroki"
+    return Path(app.confdir) / app.config.kroki_cache_dir
+
+
 def _rendered(app: Sphinx, node: diagram, docname: str, output_format: str) -> str:
     try:
         path = render(
@@ -125,7 +132,7 @@ def _rendered(app: Sphinx, node: diagram, docname: str, output_format: str) -> s
             output_format,
             node["diagram_source"],
             server=app.config.kroki_url,
-            cache_dir=Path(app.doctreedir) / "kroki",
+            cache_dir=_cache_dir(app),
             timeout=TIMEOUT,
         )
     except CacheWriteError as error:

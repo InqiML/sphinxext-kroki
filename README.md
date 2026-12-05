@@ -125,6 +125,7 @@ You can set these in `conf.py`:
 | Setting | Default | Meaning |
 |---|---|---|
 | `kroki_url` | `"https://kroki.io"` | the Kroki server's address: `http` or `https`, a host, and an optional path prefix |
+| `kroki_cache_dir` | `None` | the directory for the cached images, as a string or a `Path`; a relative path starts at the directory of `conf.py` |
 | `kroki_html_fallback_formats` | `{}` | a fallback format for HTML builders, per diagram type, such as `{"mermaid": "png"}` |
 
 The build refuses a `kroki_url` without an `http` or `https` scheme and a host. Each connection attempt and each read
@@ -133,14 +134,31 @@ setting.
 
 ## The cache
 
-The extension keeps its images in a `kroki` directory inside Sphinx's doctree directory. With `sphinx-build -M`,
-which is how `make` runs it, that is `<build directory>/doctrees/kroki`. With `-b`, it is
+By default, the extension keeps its images in a `kroki` directory inside Sphinx's doctree directory. With
+`sphinx-build -M`, which is how `make` runs it, that is `<build directory>/doctrees/kroki`. With `-b`, it is
 `<output directory>/.doctrees/kroki`.
 
 Each file's name is a hash of the server's address, the diagram type, the format and the diagram source. A later build
 reuses the file without asking the server, and so does any other builder that needs the same format. Nothing ever
 removes old files from the cache, and you can always delete it safely. Delete it when you want every diagram drawn
 again, for example after the Kroki server has been upgraded.
+
+## Building offline
+
+If you'd rather keep the images with your docs, set `kroki_cache_dir`:
+
+```python
+kroki_cache_dir = "diagrams"
+```
+
+A relative path starts at the directory that holds `conf.py`. Build once while the Kroki server is reachable, then
+commit the directory. Later builds find every image there and don't contact the server at all. That's handy for a CI
+job, or for tests that run without a network.
+
+Each format is a separate file, so build with every builder you'll need offline, such as `html` and `latex`, before
+you commit. The server's address is part of each file's hash, so a committed cache only works with the same
+`kroki_url`. If you change the address, the build asks the server again. A diagram that's missing from the directory
+is still fetched and saved there, and if the server can't be reached, the build stops as usual.
 
 ## Output formats
 

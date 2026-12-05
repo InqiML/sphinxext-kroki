@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -243,6 +244,58 @@ def test_a_second_build_reuses_the_cache(build, kroki, tmp_path):
     build(srcdir, "singlehtml")
 
     assert sorted(r.path for r in kroki.requests) == ["/mermaid/svg", "/plantuml/svg"]
+
+
+ONE_DIAGRAM = ".. kroki:: mermaid\n   :alt: A flow.\n\n   graph TD; A-->B\n"
+
+
+def test_a_committed_cache_directory_builds_offline(build, kroki, tmp_path):
+    conf = REST_CONF + 'kroki_cache_dir = "diagrams"\n'
+    srcdir = write_project(tmp_path / "src", conf, {"index.rst": TWO_DIAGRAMS})
+    first = build(srcdir)
+    assert len(kroki.requests) == 2
+    first_html = (first.outdir / "index.html").read_text(encoding="utf-8")
+    # A fresh checkout: the sources and the cache directory, with no doctrees.
+    checkout = tmp_path / "checkout"
+    shutil.copytree(srcdir, checkout, ignore=shutil.ignore_patterns("_build"))
+    kroki.requests.clear()
+
+    second = build(checkout)
+
+    assert kroki.requests == []
+    assert (second.outdir / "index.html").read_text(encoding="utf-8") == first_html
+    images = {p.name for p in (first.outdir / "_images").iterdir()}
+    assert images
+    assert {p.name for p in (second.outdir / "_images").iterdir()} == images
+
+
+# conf.py is in project/ and the pages are in project/src/, so the configuration directory is not
+# the source directory. Each row is a value for conf.py, and where the cache lands below tmp_path.
+CACHE_DIRECTORIES = {
+    "relative": ('"diagrams"', "project/diagrams"),
+    "relative Path": ('Path("diagrams")', "project/diagrams"),
+    "absolute": ('"{tmp_path}/absolute"', "absolute"),
+}
+
+
+@pytest.mark.parametrize(
+    ("value", "cache"), CACHE_DIRECTORIES.values(), ids=CACHE_DIRECTORIES.keys()
+)
+def test_the_cache_directory_starts_at_the_configuration_directory(kroki, tmp_path, value, cache):
+    setting = value.format(tmp_path=tmp_path)
+    conf = f"from pathlib import Path\n{REST_CONF}kroki_cache_dir = {setting}\n"
+    project = write_project(tmp_path / "project", conf, {"src/index.rst": ONE_DIAGRAM})
+
+    # -W turns any warning into a failure, such as Sphinx's warning about the setting's type.
+    command = [sys.executable, "-m", "sphinx", "-q", "-W", "-b", "html", "-c", str(project)]
+    result = subprocess.run(
+        [*command, "-D", f"kroki_url={kroki.url}", str(project / "src"), str(tmp_path / "out")],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert [path.suffix for path in (tmp_path / cache).iterdir()] == [".svg"]
 
 
 def test_a_cache_failure_is_reported_as_a_local_one(build, tmp_path):

@@ -6,6 +6,7 @@ Add ``"sphinxext.kroki"`` to ``extensions`` in ``conf.py``. The render function,
 
 from __future__ import annotations
 
+from pathlib import PosixPath, WindowsPath
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -29,6 +30,9 @@ def setup(app: Sphinx) -> dict[str, Any]:
     from sphinxext.kroki import directive, images, picture
 
     app.add_config_value("kroki_url", "https://kroki.io", "env", types=str)
+    # Sphinx compares a value's exact type with these, and Path() makes a PosixPath or a WindowsPath.
+    path_types = frozenset({str, PosixPath, WindowsPath, type(None)})
+    app.add_config_value("kroki_cache_dir", None, "html", types=path_types)
     app.add_config_value("kroki_html_fallback_formats", {}, "html", types=dict)
     app.add_directive("kroki", directive.KrokiDirective)
     app.add_node(directive.diagram)

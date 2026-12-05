@@ -161,6 +161,18 @@ def test_the_readme_timeout_matches_the_code():
     assert re.findall(sentence, PROSE) == [f"{TIMEOUT:g}"]
 
 
+def test_the_readme_offline_example_fills_its_cache_directory(build, kroki, tmp_path):
+    [directory] = re.findall(r'^kroki_cache_dir = "([^"]+)"$', CONF, re.M)
+    page = ".. kroki:: mermaid\n   :alt: A flow.\n\n   graph TD; A-->B\n"
+    srcdir = write_project(tmp_path / "src", CONF, {"index.rst": page})
+
+    build(srcdir)
+
+    # The README's conf.py lines also give Mermaid a PNG fallback.
+    cached = sorted(p.suffix for p in (srcdir / directory).iterdir())
+    assert cached == [".png", ".svg"]
+
+
 @pytest.mark.parametrize("flag", ["-b", "-M"])
 def test_the_readme_names_where_sphinx_build_keeps_the_cache(kroki, tmp_path, flag):
     # "With `-b`, it is `<output directory>/.doctrees/kroki`": the path below the placeholder.
