@@ -1,4 +1,4 @@
-"""render(): the request it sends, the answers it accepts, and its cache."""
+"""Test the request that render() sends, the answers it accepts, and its cache."""
 
 from __future__ import annotations
 
@@ -60,7 +60,8 @@ def test_each_part_of_the_request_changes_the_key(kroki, tmp_path):
         run(kroki, tmp_path, source="digraph { b -> a }"),
     ]
 
-    # The stems, because the extension alone would keep a path distinct when the format left the key.
+    # Compare the stems, because the extension alone would keep two paths apart even if the format
+    # were left out of the key.
     assert len({path.stem for path in paths}) == 5
     assert kroki.requests[1].path == "/kroki/graphviz/svg"
 
@@ -108,7 +109,7 @@ def test_an_unusable_answer_is_an_error_and_caches_nothing(kroki, tmp_path, answ
 
     message = str(caught.value)
     assert expected in message
-    assert "    at " not in message  # no message carries Mermaid's stack trace
+    assert "    at " not in message  # No message carries Mermaid's stack trace.
     assert not cache_dir.exists() or not list(cache_dir.iterdir())
 
 
@@ -263,7 +264,7 @@ def test_a_failed_rename_is_an_error_and_leaves_no_temporary_file(kroki, tmp_pat
     cache_dir = tmp_path / "cache"
     target = run(kroki, cache_dir)
     target.unlink()
-    target.mkdir()  # a directory under the target's name makes os.replace() fail after the write
+    target.mkdir()  # A directory under the target's name makes os.replace() fail after the write.
 
     with pytest.raises(CacheWriteError, match="cannot write the cache file"):
         run(kroki, cache_dir)

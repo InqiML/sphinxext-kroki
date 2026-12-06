@@ -1,4 +1,4 @@
-"""The <picture> fallback for HTML builders."""
+"""HTML builders write a <picture> for a diagram type that has a fallback format."""
 
 from __future__ import annotations
 
@@ -59,8 +59,8 @@ def test_a_parallel_build_writes_the_picture_on_a_later_page(kroki, tmp_path):
     srcdir = write_project(tmp_path / "src", FALLBACK_CONF, pages)
     outdir = tmp_path / "out"
 
-    # A subprocess: forking inside pytest's process, while the fake server's thread runs, makes
-    # Python 3.13 warn.
+    # Run Sphinx in a subprocess, because forking inside pytest's process while the fake server's
+    # thread runs makes Python 3.13 warn.
     command = [sys.executable, "-m", "sphinx", "-q", "-j", "2", "-b", "html"]
     result = subprocess.run(
         [*command, "-D", f"kroki_url={kroki.url}", str(srcdir), str(outdir)],

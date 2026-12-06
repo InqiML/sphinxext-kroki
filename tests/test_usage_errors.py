@@ -162,7 +162,8 @@ MYST = [
     ),
 ]
 
-# Bytes are written unchanged: blank.mmd must keep its spaces, and latin.mmd is not UTF-8.
+# blank.mmd and latin.mmd are bytes, which write_project() writes unchanged. blank.mmd must keep
+# its spaces, and latin.mmd is not UTF-8.
 EXTRA_FILES = {"flow.mmd": "graph TD; A-->B\n", "blank.mmd": b"  \n", "latin.mmd": b"\xff\xfe\x00"}
 
 

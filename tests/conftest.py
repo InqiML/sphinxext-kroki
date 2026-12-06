@@ -1,4 +1,4 @@
-"""Shared fixtures: a fake Kroki server that replays scripted answers."""
+"""Provide the shared fixtures, among them a fake Kroki server that replays scripted answers."""
 
 from __future__ import annotations
 
@@ -21,31 +21,34 @@ FILES = {
     "pdf": ("application/pdf", b"%PDF-1.7\nfake pdf"),
     "jpeg": ("image/jpeg", b"\xff\xd8\xff\xe0fake jpeg"),
 }
-"""The fake server's default answer for each output format, before the request path is appended."""
+"""By default, the fake server answers each output format with this file.
+
+It appends the request path to the file.
+"""
 
 KEY = r"[0-9a-f]{64}"
-"""A cache key in a file name: a SHA-256 digest in hexadecimal."""
+"""This pattern matches a cache key in a file name, which is a SHA-256 digest in hexadecimal."""
 
 
 @dataclass
 class Answer:
-    """One scripted answer."""
+    """An answer that a test scripts for the fake server."""
 
     status: int
     content_type: str
     body: bytes
     headers: dict[str, str] = field(default_factory=dict)
-    # A Content-Length that differs from the body's, to cut the body off.
+    # A Content-Length that differs from the length of the body cuts the body off.
     content_length: int | None = None
-    delay: float = 0.0  # seconds to wait before answering
+    delay: float = 0.0  # The server waits this many seconds before it answers.
 
 
 @dataclass
 class Request:
-    """One request the fake server received.
+    """A request that the fake server received.
 
-    ``headers`` stays a ``Message``, which looks names up without regard to case: urllib sends
-    ``Content-type`` and ``User-agent``.
+    ``headers`` stays a ``Message``, which looks names up without regard to case. That matters
+    because urllib sends ``Content-type`` and ``User-agent``.
     """
 
     path: str
@@ -103,7 +106,8 @@ def _handler(fake: FakeKroki) -> type[http.server.BaseHTTPRequestHandler]:
 def kroki() -> Iterator[FakeKroki]:
     fake = FakeKroki()
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _handler(fake))
-    # shutdown() waits for the next poll; the default interval of 0.5 s would slow every teardown.
+    # shutdown() waits for the next poll, and the default interval of 0.5 s would slow down every
+    # teardown.
     thread = threading.Thread(
         target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True
     )
@@ -115,7 +119,7 @@ def kroki() -> Iterator[FakeKroki]:
 
 
 FENCE = "`" * 3
-"""MyST's code fence, kept out of the test files' own literals."""
+"""The test files write MyST's code fence with this constant, not in their own literals."""
 
 REST_CONF = 'project = "kroki-tests"\nextensions = ["sphinxext.kroki"]\nnumfig = True\n'
 MYST_CONF = (
@@ -124,7 +128,7 @@ MYST_CONF = (
 
 
 def write_project(srcdir: Path, conf: str, pages: dict[str, str | bytes]) -> Path:
-    """Write conf.py and the pages: text is dedented, bytes are written unchanged."""
+    """Write conf.py and the pages, dedenting text and writing bytes unchanged."""
     srcdir.mkdir(parents=True, exist_ok=True)
     (srcdir / "conf.py").write_text(conf, encoding="utf-8")
     for name, content in pages.items():
@@ -161,6 +165,7 @@ PICTURE = re.compile(
     rf'<picture(?: id="[^"]*")?><source srcset="_images/({KEY})\.svg" type="image/svg\+xml" />'
     rf'<img [^>]*class="[^"]*\bno-scaled-link\b[^"]*"[^>]*src="_images/({KEY})\.png"[^>]*/>\s*</picture>'
 )
-"""An HTML builder's <picture>: the SVG <source>, then the PNG <img>. The groups are the two keys.
+"""This pattern matches the <picture> that an HTML builder writes.
 
-A label before the diagram puts an ``id`` on the ``<picture>``."""
+The SVG <source> comes first and the PNG <img> second. The two groups are the cache keys of the
+two images. A label before the diagram puts an ``id`` on the ``<picture>``."""

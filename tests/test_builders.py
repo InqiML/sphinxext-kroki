@@ -1,4 +1,8 @@
-"""Each builder gets the format it accepts; options, failures, references, rebuilds and settings."""
+"""These tests build whole Sphinx projects.
+
+They check that each builder gets a format it accepts, and they cover the options, failures,
+references, rebuilds and settings.
+"""
 
 from __future__ import annotations
 
@@ -180,7 +184,8 @@ EXIT_CASES = {
         "index.rst:1: Kroki at ",
         ["index.rst:1: ERROR: Kroki at "],
     ),
-    # docutils logs the cause itself, so the error is built with log=False: one ERROR line, not two.
+    # docutils logs the cause itself, so the error is built with log=False. That leaves one ERROR
+    # line, not two.
     "options block in a serial read": (
         [],
         {
@@ -190,8 +195,8 @@ EXIT_CASES = {
         "second.rst:4: The kroki directive's options cannot be parsed: invalid option block.",
         ['second.rst:4: ERROR: Error in "kroki" directive:'],
     ),
-    # Under -j 2 Sphinx 9.2 drops a failed chunk's log records before it replays them
-    # (sphinx/util/parallel.py), so no ERROR line reaches stderr; the exception's first line does.
+    # Under -j 2, Sphinx 9.2 drops a failed chunk's log records before it replays them, in
+    # sphinx/util/parallel.py. So no ERROR line reaches stderr, but the exception's first line does.
     "options block in a parallel read": (
         ["-j", "2"],
         {
@@ -255,7 +260,8 @@ def test_a_committed_cache_directory_builds_offline(build, kroki, tmp_path):
     first = build(srcdir)
     assert len(kroki.requests) == 2
     first_html = (first.outdir / "index.html").read_text(encoding="utf-8")
-    # A fresh checkout: the sources and the cache directory, with no doctrees.
+    # This copy stands for a fresh checkout. It has the sources and the cache directory, but no
+    # doctrees.
     checkout = tmp_path / "checkout"
     shutil.copytree(srcdir, checkout, ignore=shutil.ignore_patterns("_build"))
     kroki.requests.clear()
@@ -270,7 +276,8 @@ def test_a_committed_cache_directory_builds_offline(build, kroki, tmp_path):
 
 
 # conf.py is in project/ and the pages are in project/src/, so the configuration directory is not
-# the source directory. Each row is a value for conf.py, and where the cache lands below tmp_path.
+# the source directory. Each row gives a value for conf.py, and the place below tmp_path where the
+# cache should land.
 CACHE_DIRECTORIES = {
     "relative": ('"diagrams"', "project/diagrams"),
     "relative Path": ('Path("diagrams")', "project/diagrams"),
@@ -399,7 +406,7 @@ def test_labels_before_diagrams_keep_their_anchors(build, tmp_path, builder, con
     html = (app.outdir / "index.html").read_text(encoding="utf-8")
     assert re.search(r'<img [^>]*id="flow"', html)
     assert 'href="#flow"' in html
-    # Every numbered caption says "Fig. 1"; only a resolved numref links to the figure.
+    # Every numbered caption says "Fig. 1", but only a resolved numref links to the figure.
     assert 'href="#sequence"' in html
     assert "std-numref" in html
 

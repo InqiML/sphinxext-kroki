@@ -1,4 +1,4 @@
-"""The core function imports neither Sphinx nor docutils."""
+"""Importing ``sphinxext.kroki.render`` loads neither Sphinx nor docutils."""
 
 import subprocess
 import sys
@@ -10,7 +10,7 @@ CODE = (
 
 
 def test_the_render_module_loads_no_sphinx():
-    # A fresh interpreter, because the other tests load Sphinx into this one.
+    # Run a fresh interpreter, because the other tests load Sphinx into this one.
     result = subprocess.run(
         [sys.executable, "-c", CODE], capture_output=True, text=True, check=True
     )

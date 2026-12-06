@@ -1,6 +1,8 @@
-"""The facts the response checks rest on and the README's images, checked against kroki.io itself.
+"""These tests run against kroki.io itself.
 
-These run only when KROKI_LIVE_TESTS=1, because they need the network and a third-party service.
+They check the facts that render() relies on when it checks an answer, and they check the
+README's images. They run only when KROKI_LIVE_TESTS=1, because they need the network and a
+third-party service.
 """
 
 from __future__ import annotations
@@ -66,8 +68,8 @@ def test_each_readme_image_is_what_kroki_io_draws_from_its_source(
         timeout=30,
     )
 
-    # Byte for byte. If kroki.io's renderers change, draw the image again under the same name: the
-    # name follows the diagram source, which has not changed.
+    # The image must match byte for byte. If kroki.io's renderers change, draw the image again
+    # under the same name, because the name follows the diagram source, which has not changed.
     assert drawn.read_bytes() == expected.read_bytes()
 
 

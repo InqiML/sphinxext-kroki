@@ -26,7 +26,10 @@ from sphinxext.kroki.images import TIMEOUT
 ROOT = Path(__file__).parents[1]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 PROSE = " ".join(README.split())
-"""The README with each run of whitespace made one space, so a sentence matches across lines."""
+"""This is the README with each run of whitespace made one space.
+
+That way a sentence matches even where the README breaks it across lines.
+"""
 REPOSITORY = "https://github.com/InqiML/sphinxext-kroki/blob/main/"
 RAW = "https://raw.githubusercontent.com/InqiML/sphinxext-kroki/main/"
 """PyPI shows the README too, so it links to the repository's files by these absolute prefixes."""
@@ -40,7 +43,7 @@ def code_blocks(info: str) -> list[str]:
 
 PYTHON = code_blocks("python")
 CONF = 'project = "readme"\n' + "".join(b for b in PYTHON if not b.startswith("from "))
-"""A conf.py of every line that the README tells a user to put there."""
+"""This conf.py holds every line that the README tells a user to put there."""
 [RENDER_EXAMPLE] = [b for b in PYTHON if b.startswith("from ")]
 
 # The MyST examples sit inside four-backtick blocks, so that the README shows their fences.
@@ -137,7 +140,10 @@ def readme_table(first_header: str) -> tuple[list[str], list[list[str]]]:
 
 @pytest.fixture
 def unbuilt_app(tmp_path):
-    """A Sphinx app with the README's conf.py lines. It has loaded the extension and built nothing."""
+    """Yield a Sphinx app with the README's conf.py lines.
+
+    The app has loaded the extension and built nothing.
+    """
     srcdir = write_project(tmp_path / "src", CONF, {"index.rst": "Empty\n=====\n"})
     app = SphinxTestApp("html", srcdir=srcdir)
     yield app
@@ -175,7 +181,8 @@ def test_the_readme_offline_example_fills_its_cache_directory(build, kroki, tmp_
 
 @pytest.mark.parametrize("flag", ["-b", "-M"])
 def test_the_readme_names_where_sphinx_build_keeps_the_cache(kroki, tmp_path, flag):
-    # "With `-b`, it is `<output directory>/.doctrees/kroki`": the path below the placeholder.
+    # The README says "With `-b`, it is `<output directory>/.doctrees/kroki`", and this finds the
+    # part of the path below the placeholder.
     [below] = re.findall(rf"With `(?:sphinx-build )?{flag}`.*?`<[a-z ]+>(/[^`]+)`", PROSE)
     page = ".. kroki:: mermaid\n   :alt: A flow.\n\n   graph TD; A-->B\n"
     srcdir = write_project(tmp_path / "src", REST_CONF, {"index.rst": page})
@@ -242,7 +249,8 @@ def test_the_readme_format_table_matches_the_code():
     assert f"Kroki {version}'s output formats" in formats_module.read_text(encoding="utf-8")
 
 
-# Graphviz offers every format, so only the README's list decides; Excalidraw offers only SVG.
+# Graphviz offers every format, so only the README's list decides whether its fallback is allowed.
+# Excalidraw offers only SVG.
 FALLBACKS = [("graphviz", output_format) for output_format in FORMATS] + [("excalidraw", "png")]
 
 
