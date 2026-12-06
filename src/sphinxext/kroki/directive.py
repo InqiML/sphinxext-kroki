@@ -1,4 +1,4 @@
-"""The ``kroki`` directive: it checks one diagram in the read phase and leaves a ``diagram`` node."""
+"""The ``kroki`` directive checks one diagram in the read phase and leaves a ``diagram`` node."""
 
 from __future__ import annotations
 
@@ -19,9 +19,9 @@ if TYPE_CHECKING:
 
 
 class diagram(nodes.General, nodes.Element):
-    """One diagram as the directive accepted it, until the write phase replaces it.
+    """This node holds one diagram as the directive accepted it, until the write phase replaces it.
 
-    The class name is lower case, as docutils names its node classes.
+    The class name is in lower case because docutils names its node classes that way.
     """
 
 
@@ -41,9 +41,10 @@ _CONVERTERS: dict[str, Callable[[str], Any]] = {
 
 
 class _AnyOption(dict):
-    """An option spec that accepts every name, so that ``run()`` itself reports an unknown one.
+    """This option spec accepts every option name, so that ``run()`` can report an unknown one.
 
-    docutils' ``assemble_option_dict`` and myst-parser 5.2.0 both look options up by subscript.
+    It works because docutils' ``assemble_option_dict`` and myst-parser 5.2.0 both look options up
+    by subscript, and a subscript with an unknown name reaches ``__missing__``.
     """
 
     def __missing__(self, name: str) -> Callable[[str | None], str]:
@@ -55,11 +56,15 @@ def _one_line(text: str) -> str:
 
 
 class KrokiDirective(SphinxDirective):
-    """``kroki``: a diagram type as the argument, and the diagram source as content or in ``:file:``.
+    """The ``kroki`` directive takes a diagram type and a diagram source.
 
-    docutils and MyST would report a bad argument or option before ``run()``, in their own ways,
-    and drop the directive or the option. So every value reaches ``run()`` unchecked, and ``run()``
-    raises :class:`~sphinxext.kroki.errors.DiagramError` for each usage error.
+    The diagram type is the directive's argument. The diagram source is the directive's content,
+    or the file that the ``:file:`` option names.
+
+    If docutils and MyST checked the argument and the options, each would report a bad value before
+    ``run()`` in its own way, and drop the directive or the option. So every value reaches
+    ``run()`` unchecked, and ``run()`` raises :class:`~sphinxext.kroki.errors.DiagramError` for
+    each usage error.
     """
 
     has_content = True
@@ -77,7 +82,7 @@ class KrokiDirective(SphinxDirective):
             The ``diagram`` node, or a ``figure`` holding it and its caption.
 
         Raises:
-            DiagramError: For every usage error, with the page and line.
+            DiagramError: For every usage error. Its message names the page and line.
         """
         diagram_type = self._diagram_type()
         options = self._options()
@@ -168,13 +173,15 @@ _OPTIONS_BLOCK_ERROR = re.compile(r'Error in "(?i:kroki)" directive:')
 
 
 class CheckOptionBlocks(SphinxTransform):
-    """Stop the build where docutils dropped a ``kroki`` directive over an unparsable options block.
+    """This transform stops the build where docutils dropped a ``kroki`` directive.
 
-    docutils reports such a block itself, before the directive runs, and leaves a system message
-    in its place. This transform runs at priority 700, before Sphinx's smart-quotes transform
-    (750) rewrites the message's quotes into the project language's, and before Sphinx removes
-    system messages. The directive name is matched without regard to case, because docutils looks
-    names up in lower case but writes the name as typed.
+    docutils drops a directive whose options block it cannot parse. It reports the block itself,
+    before the directive runs, and leaves a system message in the directive's place.
+
+    This transform runs at priority 700. That is before Sphinx's smart-quotes transform (priority
+    750) rewrites the quotes in the message into those of the project's language, and before
+    Sphinx removes system messages. The directive name is matched without regard to case, because
+    docutils looks names up in lower case but writes the name as typed.
     """
 
     default_priority = 700
@@ -183,10 +190,10 @@ class CheckOptionBlocks(SphinxTransform):
         """Raise at the first system message that docutils wrote for a ``kroki`` options block.
 
         Args:
-            **kwargs: Unused; docutils passes none.
+            **kwargs: Unused. docutils passes none.
 
         Raises:
-            DiagramError: With the message's page and line.
+            DiagramError: For the first such message. Its text names the message's page and line.
         """
         for message in self.document.findall(nodes.system_message):
             if message.get("level") != 3:

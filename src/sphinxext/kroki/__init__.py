@@ -1,6 +1,7 @@
-"""Kroki diagrams in Sphinx: a cached render function and the ``kroki`` directive.
+"""This extension draws Kroki diagrams in Sphinx.
 
-Add ``"sphinxext.kroki"`` to ``extensions`` in ``conf.py``. The render function,
+It provides the ``kroki`` directive and a render function that keeps a cache. To use the
+extension, add ``"sphinxext.kroki"`` to ``extensions`` in ``conf.py``. The render function,
 :func:`sphinxext.kroki.render.render`, also works without Sphinx.
 """
 
@@ -25,7 +26,8 @@ def setup(app: Sphinx) -> dict[str, Any]:
         app: The Sphinx application.
 
     Returns:
-        The extension's version, environment version and parallel safety.
+        A dictionary with the extension's version, its environment version, and whether it is
+        safe for parallel reading and writing.
     """
     from sphinxext.kroki import directive, images, picture
 

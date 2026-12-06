@@ -1,4 +1,4 @@
-"""The output formats Kroki offers for each diagram type, and the choice among them for a builder."""
+"""List the output formats that Kroki offers for each diagram type, and choose one for a builder."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ MIME_TYPES: dict[str, str] = {
     "pdf": "application/pdf",
     "jpeg": "image/jpeg",
 }
-"""Each output format, and the MIME type Kroki answers it with."""
+"""This maps each output format to the MIME type that Kroki answers it with."""
 
 _SVG = ("svg",)
 _SVG_PNG = ("svg", "png")
@@ -46,10 +46,11 @@ KROKI_FORMATS: dict[str, tuple[str, ...]] = {
     "umlet": ("svg", "png", "jpeg"),
     **dict.fromkeys(("vega", "vegalite"), _SVG_PNG_PDF),
 }
-"""Kroki v0.37.1's output formats per diagram type.
+"""This lists Kroki v0.37.1's output formats for each diagram type.
 
-Read from each service's ``getSupportedFormats()`` and from the type names that ``Server.java``
-registers. Kroki also offers ``txt``, ``utxt`` and ``base64`` for some types; they are left out.
+The formats were read from each service's ``getSupportedFormats()``, and the diagram types from
+the names that ``Server.java`` registers. Kroki also offers ``txt``, ``utxt`` and ``base64`` for
+some types, but this table leaves them out.
 """
 
 

@@ -1,4 +1,4 @@
-"""The write phase: each ``diagram`` node becomes what the current builder can show."""
+"""In the write phase, each ``diagram`` node becomes what the current builder can show."""
 
 from __future__ import annotations
 
@@ -20,13 +20,18 @@ if TYPE_CHECKING:
     from sphinx.config import Config
 
 TIMEOUT = 30.0
-"""Seconds to wait for Kroki's connection and for each read: Sphinx's own ``linkcheck_timeout``."""
+"""The extension waits this many seconds for the connection to Kroki and for each read.
+
+It is the same value as Sphinx's own ``linkcheck_timeout``.
+"""
 
 _FALLBACK_FORMATS = ("png", "jpeg")
 
 
 def check_settings(app: Sphinx, config: Config) -> None:
-    """Refuse a ``kroki_url`` or ``kroki_html_fallback_formats`` that cannot work, at ``config-inited``.
+    """Refuse a ``kroki_url`` or ``kroki_html_fallback_formats`` that cannot work.
+
+    Sphinx calls this at ``config-inited``.
 
     Args:
         app: The Sphinx application.
@@ -35,8 +40,8 @@ def check_settings(app: Sphinx, config: Config) -> None:
     Raises:
         ConfigError: For an address without an ``http`` or ``https`` scheme and a host, or for a
             fallback entry with an unknown diagram type, a format other than ``png`` or ``jpeg``,
-            or a format Kroki does not offer for that type. SVG is never a fallback: it is always
-            the primary format in HTML builders.
+            or a format Kroki does not offer for that type. SVG is never a fallback, because it is
+            always the primary format in HTML builders.
     """
     address = urlsplit(config.kroki_url)
     if address.scheme not in ("http", "https") or not address.netloc:
@@ -66,16 +71,16 @@ def check_settings(app: Sphinx, config: Config) -> None:
 
 
 def place_diagrams(app: Sphinx, doctree: nodes.document, docname: str) -> None:
-    """Replace each ``diagram`` node with what the current builder can show, at ``doctree-resolved``.
+    """Replace each ``diagram`` node with what the current builder can show.
 
-    A builder that accepts no image types gets the diagram source as a literal block, and Kroki is
-    not called. Any other builder gets an ``image`` node in the first format it accepts that Kroki
-    offers. docutils' ``replace_self()`` moves the node's ``ids`` and ``names`` to the replacement,
-    so a label before the diagram keeps its anchor.
+    Sphinx calls this at ``doctree-resolved``. A builder that accepts no image types gets the
+    diagram source as a literal block, and Kroki is not called. Any other builder gets an ``image``
+    node in the first format it accepts that Kroki offers. docutils' ``replace_self()`` moves the
+    node's ``ids`` and ``names`` to the replacement, so a label before the diagram keeps its anchor.
 
-    In an HTML builder, a diagram type listed in ``kroki_html_fallback_formats`` becomes a
-    ``picture``: its ``picture_source`` is the primary format for browsers, and its ``image`` is
-    the fallback for HTML-reading converters such as pandoc.
+    In an HTML builder, a diagram whose type is listed in ``kroki_html_fallback_formats`` becomes
+    a ``picture`` node. Its ``picture_source`` holds the primary format for browsers, and its
+    ``image`` holds the fallback for converters that read HTML, such as pandoc.
 
     Args:
         app: The Sphinx application.
@@ -83,7 +88,7 @@ def place_diagrams(app: Sphinx, doctree: nodes.document, docname: str) -> None:
         docname: The page, or the root page of an assembled document.
 
     Raises:
-        DiagramError: For a render failure, with the diagram's page and line.
+        DiagramError: For a render failure. Its message names the diagram's page and line.
     """
     for node in list(doctree.findall(diagram)):
         node.replace_self(_replacement(app, node, docname))
@@ -119,7 +124,11 @@ def _replacement(app: Sphinx, node: diagram, docname: str) -> nodes.Element:
 
 
 def _cache_dir(app: Sphinx) -> Path:
-    """Return ``kroki_cache_dir``, relative to the configuration directory, or the doctree default."""
+    """Return the cache directory.
+
+    A relative ``kroki_cache_dir`` starts at the configuration directory. When the setting is
+    ``None``, the cache is the ``kroki`` directory inside the doctree directory.
+    """
     if app.config.kroki_cache_dir is None:
         return Path(app.doctreedir) / "kroki"
     return Path(app.confdir) / app.config.kroki_cache_dir

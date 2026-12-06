@@ -1,4 +1,7 @@
-"""``DiagramError``, raised for every usage error and render failure, and how its message is built."""
+"""The extension raises ``DiagramError`` for every usage error and render failure.
+
+This module defines the error and builds its message.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 class DiagramError(SphinxError):
-    """A diagram cannot be drawn: a usage error or a render failure."""
+    """A diagram cannot be drawn because of a usage error or a render failure."""
 
     category = "Diagram error"
 
@@ -25,17 +28,17 @@ def diagram_error(
 ) -> DiagramError:
     """Build the error for the diagram at ``source:line``, logging it first unless told not to.
 
-    The message starts with the page, relative to ``srcdir``, and the line: ``steps.md:7: <text>``.
-    The log record carries ``steps.md:7`` as its location, so Sphinx prints
+    The message starts with the page, relative to ``srcdir``, and the line, as in
+    ``steps.md:7: <text>``. The log record carries ``steps.md:7`` as its location, so Sphinx prints
     ``steps.md:7: ERROR: <text>``. Without a line, the location is ``steps.md:`` with its trailing
-    colon, because Sphinx would look a location without a colon up as a docname.
+    colon, because Sphinx would take a location without a colon for a docname and look it up.
 
     Args:
         srcdir: The project's source directory.
         source: The page's path, as docutils recorded it.
         line: The line, or ``None`` when docutils recorded none.
-        text: What went wrong, without the place.
-        log: False when docutils has logged the cause already.
+        text: What went wrong, without the page and line, which this function adds.
+        log: False when docutils has already logged the cause.
 
     Returns:
         The error, for the caller to raise.

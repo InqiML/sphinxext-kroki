@@ -1,4 +1,4 @@
-"""The ``<picture>`` element that carries an HTML builder's fallback format."""
+"""Write the ``<picture>`` element that carries the fallback format in HTML builders."""
 
 from __future__ import annotations
 
@@ -13,14 +13,18 @@ if TYPE_CHECKING:
 
 
 class picture(nodes.General, nodes.Element):
-    """A ``<picture>``: a :class:`picture_source` for browsers, and an ``image`` as the fallback."""
+    """This node becomes a ``<picture>`` element in HTML.
+
+    It holds a :class:`picture_source` for browsers, and an ``image`` as the fallback.
+    """
 
 
 class picture_source(nodes.image):
-    """The ``<source>`` of a :class:`picture`.
+    """This node becomes the ``<source>`` element of a :class:`picture`.
 
-    A subclass of ``image``, so that Sphinx registers and copies its file like any image. It never
-    carries ``width``, ``height`` or ``scale``: Sphinx's scaled-image pass would wrap it in a link.
+    It is a subclass of ``image``, so that Sphinx registers and copies its file like any other
+    image. It never carries ``width``, ``height`` or ``scale``, because Sphinx would then wrap it
+    in a link, as it does with every scaled image.
     """
 
 
@@ -35,9 +39,10 @@ def depart_picture(translator: HTML5Translator, node: picture) -> None:
 
 
 def visit_picture_source(translator: HTML5Translator, node: picture_source) -> None:
-    """Write a self-closed ``<source>``, which EPUB's XHTML needs, and skip the node.
+    """Write a self-closing ``<source>`` tag and skip the node.
 
-    The URI is computed the way Sphinx's own ``visit_image`` computes it.
+    EPUB needs the self-closing form, because its pages are XHTML. The URI is computed the way
+    Sphinx's own ``visit_image`` computes it.
 
     Raises:
         SkipNode: Always, so that no ``<img>`` is written for it.

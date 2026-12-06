@@ -1,7 +1,7 @@
 """Render one diagram through Kroki, with an atomic cache keyed by the request.
 
-This module needs only the standard library. Sphinx reaches it through the extension; any other
-program may call :func:`render` itself.
+This module needs only the standard library. Sphinx reaches it through the extension, and any
+other program may call :func:`render` itself.
 """
 
 from __future__ import annotations
@@ -30,7 +30,10 @@ class CacheWriteError(RenderError):
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """Refuse redirects: urllib would turn the POST into a GET, and Kroki's answer would mislead."""
+    """This handler refuses every redirect.
+
+    To follow a redirect, urllib would turn the POST into a GET, and Kroki's answer would mislead.
+    """
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -48,15 +51,15 @@ def render(
     """Return the file of a diagram rendered by Kroki, rendering it only on a cache miss.
 
     The cache key is the SHA-256 of the server's address, the diagram type, the output format and
-    the diagram source. A file under its final name is always complete: it is written to a unique
-    temporary file, synced, and renamed into place.
+    the diagram source. A file under its final name is always complete, because it is written to a
+    unique temporary file first, synced, and then renamed into place.
 
     Args:
         diagram_type: Kroki's name for the diagram language, such as ``mermaid``.
         output_format: One of ``svg``, ``png``, ``pdf`` and ``jpeg``.
         source: The diagram source.
         server: The Kroki server's address, such as ``https://kroki.io``, with an optional path.
-        cache_dir: The cache directory; it is created when missing.
+        cache_dir: The cache directory, which is created if it is missing.
         timeout: Seconds to wait for the connection and for each read.
 
     Returns:
@@ -86,7 +89,8 @@ def render(
 def _cache_key(server: str, diagram_type: str, output_format: str, source: str) -> str:
     request = {"format": output_format, "server": server, "source": source, "type": diagram_type}
     encoded = json.dumps(request, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    # surrogatepass: a lone surrogate in the source must reach the request, which refuses it.
+    # The surrogatepass handler lets a lone surrogate in the source through here. It must reach
+    # the request, which refuses it.
     return hashlib.sha256(encoded.encode("utf-8", errors="surrogatepass")).hexdigest()
 
 
@@ -137,10 +141,12 @@ def _http_error_text(error: urllib.error.HTTPError) -> str:
 
 
 def _printable(text: str) -> str:
-    """Make server text safe to print: CRLF becomes a line feed, other control characters U+FFFD.
+    """Make text from the server safe to print.
 
-    Escape sequences and lone carriage returns would reach the terminal that shows the message.
-    A replacement, unlike a deletion, keeps a caret line aligned and shows that a character was there.
+    A CRLF becomes a line feed, and every other control character becomes the replacement
+    character U+FFFD. Otherwise escape sequences and lone carriage returns would reach the terminal
+    that shows the message. A replacement, unlike a deletion, keeps a caret line aligned and shows
+    that a character was there.
     """
     text = text.replace("\r\n", "\n")
     return "".join(c if c in "\n\t" or c.isprintable() else "�" for c in text)
