@@ -79,7 +79,8 @@ class KrokiDirective(SphinxDirective):
         """Check the diagram and return its ``diagram`` node, in a figure when it has a caption.
 
         Returns:
-            The ``diagram`` node, or a ``figure`` holding it and its caption.
+            A one-element list that holds the ``diagram`` node, or a ``figure`` that holds the
+            node and its caption.
 
         Raises:
             DiagramError: For every usage error. Its message names the page and line.

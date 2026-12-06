@@ -143,10 +143,14 @@ def _http_error_text(error: urllib.error.HTTPError) -> str:
 def _printable(text: str) -> str:
     """Make text from the server safe to print.
 
-    A CRLF becomes a line feed, and every other control character becomes the replacement
-    character U+FFFD. Otherwise escape sequences and lone carriage returns would reach the terminal
-    that shows the message. A replacement, unlike a deletion, keeps a caret line aligned and shows
-    that a character was there.
+    A CRLF becomes a line feed. Tabs and line feeds stay, and every other character that
+    ``str.isprintable()`` rejects becomes the replacement character U+FFFD. That method rejects the
+    Unicode categories Other and Separator, except the ASCII space. So besides the control
+    characters, characters such as a no-break space or a zero-width space are replaced too.
+
+    Otherwise escape sequences and lone carriage returns would reach the terminal that shows the
+    message. A replacement, unlike a deletion, keeps a caret line aligned and shows that a
+    character was there.
     """
     text = text.replace("\r\n", "\n")
     return "".join(c if c in "\n\t" or c.isprintable() else "�" for c in text)

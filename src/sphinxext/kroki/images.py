@@ -22,7 +22,8 @@ if TYPE_CHECKING:
 TIMEOUT = 30.0
 """The extension waits this many seconds for the connection to Kroki and for each read.
 
-It is the same value as Sphinx's own ``linkcheck_timeout``.
+It is the same as the default of Sphinx's own ``linkcheck_timeout``, which is 30 seconds in
+Sphinx 9.2.
 """
 
 _FALLBACK_FORMATS = ("png", "jpeg")
