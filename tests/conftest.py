@@ -143,7 +143,10 @@ def write_project(srcdir: Path, conf: str, pages: dict[str, str | bytes]) -> Pat
 
 @pytest.fixture
 def build(kroki):
-    """Build a project with SphinxTestApp, against the fake Kroki server unless overridden."""
+    """Yield a function that builds a project with SphinxTestApp.
+
+    The build runs against the fake Kroki server unless the caller overrides ``kroki_url``.
+    """
     apps = []
 
     def run(srcdir: Path, builder: str = "html", **overrides):
